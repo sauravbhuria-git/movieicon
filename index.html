@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CineMax - Premium Movie Seat Booking & Concurrency Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- jsPDF Library for Act 2 PDF Receipt -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <i class="fa-solid fa-film brand-icon"></i>
+        <div class="brand-text">
+          <h1>CineMax <span>Booking Engine</span></h1>
+          <p>Worksheet 3 Real-Time Transaction & Concurrency System</p>
+        </div>
+      </div>
+      
+      <!-- Mode Toggle & Controls -->
+      <div class="header-actions">
+        <div class="view-toggle">
+          <button id="singleUserTab" class="toggle-btn active" onclick="setMode('single')">
+            <i class="fa-solid fa-user"></i> Standard Mode
+          </button>
+          <button id="simUserTab" class="toggle-btn" onclick="setMode('simulator')">
+            <i class="fa-solid fa-users-gear"></i> Concurrency Simulator (Case 1, 2, 3)
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Movie Banner Info -->
+  <section class="movie-info-bar">
+    <div class="container movie-flex">
+      <div class="movie-details">
+        <div class="movie-header-badges">
+          <span class="badge live-badge"><i class="fa-solid fa-circle"></i> NOW SHOWING</span>
+          <span id="movieLangBadge" class="badge lang-badge">SOUTH INDIAN (TELUGU/HINDI)</span>
+        </div>
+        <h2 id="movieTitle">PUSHPA 2: THE RULE</h2>
+        <p class="movie-meta">
+          <span><i class="fa-regular fa-clock"></i> <span id="movieDuration">3h 05m</span></span> | 
+          <span><i class="fa-solid fa-video"></i> <span id="movieScreenName">Screen 1 - IMAX 3D</span></span> | 
+          <span class="movie-date-picker-wrap">
+            <i class="fa-solid fa-calendar-days" style="color: var(--primary);"></i>
+            <select id="headerDatePickerSelect" class="header-date-dropdown" onchange="selectDateFromDropdown(this.value)">
+              <!-- Dynamic Date Options -->
+            </select>
+          </span>
+        </p>
+      </div>
+
+      <!-- Quick Legend -->
+      <div class="seat-legend">
+        <div class="legend-item"><span class="seat-sample available"></span> Available</div>
+        <div class="legend-item"><span class="seat-sample selected"></span> Selected</div>
+        <div class="legend-item"><span class="seat-sample pending"></span> Locked (In Checkout)</div>
+        <div class="legend-item"><span class="seat-sample booked"></span> Booked (Frozen)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOVIE SELECTION SECTION (Bollywood & South Indian Blockbusters) -->
+  <section class="movie-catalog-section">
+    <div class="container">
+      <div class="catalog-header">
+        <div class="catalog-title">
+          <h3><i class="fa-solid fa-clapperboard"></i> Featured Movies & Auditoriums</h3>
+          <p>Select a Bollywood or South Indian Blockbuster to book seats across Auditoriums</p>
+        </div>
+        
+        <!-- Category Filter Tabs -->
+        <div class="catalog-filters">
+          <button class="cat-filter-btn active" onclick="filterMovieCategory('all')">All Blockbusters</button>
+          <button class="cat-filter-btn" onclick="filterMovieCategory('bollywood')">🎥 Bollywood</button>
+          <button class="cat-filter-btn" onclick="filterMovieCategory('south')">⚡ South Indian</button>
+        </div>
+      </div>
+
+      <!-- Movies Grid Carousel -->
+      <div id="movieGrid" class="movies-grid">
+        <!-- Movie cards populated dynamically via JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN WRAPPER -->
+  <main class="main-container">
+
+    <!-- AUDITORIUM / SCREEN SELECTION TABS (5 Screens) -->
+    <div class="auditorium-tabs-card card">
+      <div class="audi-header">
+        <span class="audi-title"><i class="fa-solid fa-masks-theater"></i> SELECT AUDITORIUM (SCREEN 1 - 5):</span>
+        <span class="audi-info"><i class="fa-solid fa-circle-info"></i> Each Auditorium has independent real-time seat lock state</span>
+      </div>
+
+      <div class="audi-tabs-grid">
+        <button id="screenTab-screen1" class="audi-tab-btn active" onclick="switchAuditorium('screen1')">
+          <div class="audi-icon"><i class="fa-solid fa-film"></i></div>
+          <div class="audi-text">
+            <strong>Screen 1 - IMAX 3D</strong>
+            <small>Grand Dolby Atmos Sound</small>
+          </div>
+        </button>
+
+        <button id="screenTab-screen2" class="audi-tab-btn" onclick="switchAuditorium('screen2')">
+          <div class="audi-icon"><i class="fa-solid fa-vr-cardboard"></i></div>
+          <div class="audi-text">
+            <strong>Screen 2 - 4DX Ultra</strong>
+            <small>Motion Seats & Environmental FX</small>
+          </div>
+        </button>
+
+        <button id="screenTab-screen3" class="audi-tab-btn" onclick="switchAuditorium('screen3')">
+          <div class="audi-icon"><i class="fa-solid fa-couch"></i></div>
+          <div class="audi-text">
+            <strong>Screen 3 - Luxe Recliner</strong>
+            <small>VIP Lounge & Dining Screen</small>
+          </div>
+        </button>
+
+        <button id="screenTab-screen4" class="audi-tab-btn" onclick="switchAuditorium('screen4')">
+          <div class="audi-icon"><i class="fa-solid fa-bolt"></i></div>
+          <div class="audi-text">
+            <strong>Screen 4 - Laser Gold</strong>
+            <small>4K RGB Laser Projection</small>
+          </div>
+        </button>
+
+        <button id="screenTab-screen5" class="audi-tab-btn" onclick="switchAuditorium('screen5')">
+          <div class="audi-icon"><i class="fa-solid fa-tv"></i></div>
+          <div class="audi-text">
+            <strong>Screen 5 - General 480p</strong>
+            <small>Standard 480p • Flat ₹100 Seat</small>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- DEDICATED STANDALONE DATE SELECTION CARD -->
+    <div class="date-selection-card card">
+      <div class="date-card-header">
+        <span class="date-card-title"><i class="fa-solid fa-calendar-days"></i> SELECT SHOW DATE (SELECT DAY):</span>
+        <span id="selectedDateBadge" class="selected-date-badge"><i class="fa-solid fa-calendar-check"></i> 17 Aug 2026</span>
+      </div>
+      <div id="datesGrid" class="dates-grid">
+        <!-- Dynamically generated Date Slot Buttons matching Showtimes by JavaScript -->
+      </div>
+    </div>
+
+    <!-- DEDICATED STANDALONE SHOWTIMING SELECTION CARD -->
+    <div class="showtime-card card">
+      <div class="showtime-header">
+        <span class="showtime-title"><i class="fa-solid fa-clock-rotate-left"></i> SELECT SHOWTIMING (START TIME – END TIME):</span>
+        <span id="activeShowtimeBadge" class="showtime-active-badge"><i class="fa-solid fa-clock"></i> 05:00 PM – 08:05 PM</span>
+      </div>
+
+      <div id="showtimesGrid" class="showtimes-grid">
+        <!-- Showtime slot buttons rendered dynamically by JavaScript -->
+      </div>
+    </div>
+
+    <!-- SIMULATOR CONTROL PANEL (Visible in Simulator Mode) -->
+    <div id="simulatorPanel" class="simulator-panel card hidden">
+      <div class="sim-header">
+        <div>
+          <h3><i class="fa-solid fa-flask-vial"></i> Concurrency Test Suite (Worksheet 3 Scenarios)</h3>
+          <p>Test real-time seat lock collisions, 15-min timers, and exact timestamp conflict cases.</p>
+        </div>
+        <span class="sim-status-badge"><i class="fa-solid fa-bolt"></i> Live Simulation Active</span>
+      </div>
+
+      <div class="sim-cases-grid">
+        <!-- Case 1 Card -->
+        <div class="sim-card">
+          <div class="sim-card-header">
+            <span class="case-badge case-1">Case 1</span>
+            <h4>Single Person Booking</h4>
+          </div>
+          <p>1 user selects seat, pays at counter, completes transaction. Seat freezes permanently & code generated.</p>
+          <button class="btn btn-sm btn-outline" onclick="runCase1Simulation()">
+            <i class="fa-solid fa-play"></i> Run Case 1 Demo
+          </button>
+        </div>
+
+        <!-- Case 2 Card -->
+        <div class="sim-card">
+          <div class="sim-card-header">
+            <span class="case-badge case-2">Case 2</span>
+            <h4>Sequential Collision</h4>
+          </div>
+          <p>2 users select same seat. User 1 completes payment first. User 2 gets "Seat already booked" message.</p>
+          <button class="btn btn-sm btn-outline" onclick="runCase2Simulation()">
+            <i class="fa-solid fa-play"></i> Run Case 2 Demo
+          </button>
+        </div>
+
+        <!-- Case 3 Card -->
+        <div class="sim-card">
+          <div class="sim-card-header">
+            <span class="case-badge case-3">Case 3</span>
+            <h4>Exact Simultaneous Collision</h4>
+          </div>
+          <p>2 users click payment at exact same <code class="time-code">hh:mm:ss</code>. BOTH sent back to seat selection with message.</p>
+          <button class="btn btn-sm btn-outline" onclick="runCase3Simulation()">
+            <i class="fa-solid fa-play"></i> Run Case 3 Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Simulator Log Window -->
+      <div class="sim-log-box">
+        <div class="log-title"><i class="fa-solid fa-terminal"></i> Simulation Event Log</div>
+        <div id="simLogContent" class="log-content">
+          <div class="log-entry info">[System] Simulator ready. Select a case above or pick seats manually.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEAT SELECTION SECTION -->
+    <div class="layout-grid">
+      
+      <!-- Left: Screen & Seat Layout -->
+      <div class="seat-area card">
+        <div class="screen-wrapper">
+          <div class="screen"></div>
+          <div class="screen-label">CINEMA SCREEN (EYE LEVEL)</div>
+        </div>
+
+        <!-- Dynamic Seat Grid -->
+        <div id="seatGrid" class="seat-grid">
+          <!-- Seats will be rendered dynamically by JavaScript -->
+        </div>
+
+        <!-- Row Pricing Info -->
+        <div class="pricing-legend">
+          <div class="price-tier"><span>Standard (Row A-B)</span> <strong>₹180</strong></div>
+          <div class="price-tier"><span>Executive (Row C-E)</span> <strong>₹280</strong></div>
+          <div class="price-tier"><span>VIP Recliner (Row F-H)</span> <strong>₹400</strong></div>
+        </div>
+      </div>
+
+      <!-- Right: Booking Summary & Checkout Window -->
+      <div class="summary-area">
+        
+        <!-- Selection Summary Card -->
+        <div class="card summary-card">
+          <h3><i class="fa-solid fa-ticket"></i> Booking Summary</h3>
+          <hr class="divider">
+
+          <div class="summary-details">
+            <div class="summary-row">
+              <span>Selected Seats:</span>
+              <strong id="selectedSeatNames" class="highlight-text">None selected</strong>
+            </div>
+            <div class="summary-row">
+              <span>Total Seat Count:</span>
+              <strong id="selectedSeatCount">0</strong>
+            </div>
+            <div class="summary-row">
+              <span>Subtotal:</span>
+              <strong id="selectedTotalPrice">₹0.00</strong>
+            </div>
+          </div>
+
+          <div class="checkout-actions">
+            <button id="proceedToPayBtn" class="btn btn-primary btn-block" disabled onclick="startCheckout()">
+              <i class="fa-solid fa-credit-card"></i> Proceed to Checkout
+            </button>
+            <button id="clearSelectionBtn" class="btn btn-ghost btn-block" onclick="clearUserSelection()">
+              <i class="fa-solid fa-rotate-left"></i> Clear Selection
+            </button>
+            <button id="resetVacantBtn" class="btn btn-secondary btn-block" style="margin-top: 6px; font-size: 0.8rem;" onclick="resetCurrentShowtimeSeats()">
+              <i class="fa-solid fa-rotate"></i> Reset All Seats to Vacant
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Payment Mode Configurator (Acts 1 & 2) -->
+        <div class="card act-config-card">
+          <h4><i class="fa-solid fa-sliders"></i> "Pay at Counter" Mode Settings</h4>
+          <p class="small-text">Select default behavior for the single Pay at Counter button:</p>
+          
+          <div class="radio-group">
+            <label class="radio-label">
+              <input type="radio" name="payActMode" value="act1" checked onchange="setActMode('act1')">
+              <div>
+                <strong>Act 1: On-Screen Code Modal</strong>
+                <p>Displays message with random reference code to show at counter.</p>
+              </div>
+            </label>
+
+            <label class="radio-label">
+              <input type="radio" name="payActMode" value="act2" onchange="setActMode('act2')">
+              <div>
+                <strong>Act 2: Instant PDF Receipt Download</strong>
+                <p>Generates downloadable PDF receipt with movie details & random code.</p>
+              </div>
+            </label>
+
+            <label class="radio-label">
+              <input type="radio" name="payActMode" value="both" onchange="setActMode('both')">
+              <div>
+                <strong>Both (Recommended)</strong>
+                <p>Shows Act 1 screen modal with an instant "Download PDF Ticket" button.</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: 15-MINUTE TRANSACTION CHECKOUT WINDOW -->
+  <!-- ========================================================= -->
+  <div id="checkoutModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="header-left">
+          <i class="fa-solid fa-lock modal-icon"></i>
+          <div>
+            <h3>Transaction Window</h3>
+            <p class="subtitle">Complete payment before timer expires</p>
+          </div>
+        </div>
+        <button class="close-btn" onclick="cancelTransaction('User manual cancellation')">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- 15-Minute Countdown Timer Widget -->
+        <div class="timer-widget">
+          <div class="timer-label"><i class="fa-solid fa-stopwatch"></i> TIME REMAINING TO COMPLETE TRANSACTION:</div>
+          <div id="timerDisplay" class="timer-display">15:00</div>
+          <div class="timer-progress-bg">
+            <div id="timerProgressBar" class="timer-progress-fill"></div>
+          </div>
+          <p class="timer-warning">
+            <i class="fa-solid fa-triangle-exclamation"></i> Seats are locked temporarily. If countdown expires or transaction is canceled, seats will be released immediately without freezing.
+          </p>
+        </div>
+
+        <!-- Checkout Summary -->
+        <div class="checkout-summary-box">
+          <div class="box-row">
+            <span>Movie:</span> <strong id="checkoutMovieTitle">PUSHPA 2: THE RULE</strong>
+          </div>
+          <div class="box-row">
+            <span>Auditorium:</span> <strong id="checkoutScreenName">Screen 1 - IMAX 3D</strong>
+          </div>
+          <div class="box-row">
+            <span>Show Date:</span> <strong id="checkoutShowDateText" class="highlight-text">Today, 17 Aug</strong>
+          </div>
+          <div class="box-row">
+            <span>Showtiming:</span> <strong id="checkoutShowtimeText" class="highlight-text">05:00 PM – 08:05 PM</strong>
+          </div>
+          <div class="box-row">
+            <span>Seats Reserved:</span> <strong id="checkoutSeatNames" class="highlight-text">A1, A2</strong>
+          </div>
+          <div class="box-row">
+            <span>Total Payable:</span> <strong id="checkoutTotalPrice">₹560.00</strong>
+          </div>
+        </div>
+
+        <!-- Payment Method Buttons -->
+        <div class="payment-box">
+          <button id="payOnlineQrBtn" class="btn btn-primary btn-lg btn-block" onclick="openQrPaymentModal()">
+            <i class="fa-solid fa-qrcode"></i> Pay Online with QR Scanner
+          </button>
+
+          <button id="payAtCounterBtn" class="btn btn-success btn-lg btn-block" onclick="processPayAtCounter()">
+            <i class="fa-solid fa-store"></i> Pay at Counter
+          </button>
+          
+          <button class="btn btn-danger-outline btn-block" onclick="cancelTransaction('User rejected transaction')">
+            <i class="fa-solid fa-ban"></i> Cancel & Reject Transaction
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: ONLINE UPI QR SCANNER PAYMENT -->
+  <!-- ========================================================= -->
+  <div id="qrModal" class="modal-backdrop hidden">
+    <div class="modal-card qr-modal-card">
+      <div class="modal-header">
+        <div class="header-left">
+          <i class="fa-solid fa-qrcode modal-icon qr-icon-glow"></i>
+          <div>
+            <h3>Scan & Pay via UPI QR</h3>
+            <p class="subtitle">Use GPay, PhonePe, Paytm or BHIM app</p>
+          </div>
+        </div>
+        <button class="close-btn" onclick="closeQrModal()">&times;</button>
+      </div>
+
+      <div class="modal-body text-center">
+        <!-- Amount Banner -->
+        <div class="qr-amount-banner">
+          <span>AMOUNT TO PAY:</span>
+          <strong id="qrTotalAmount">₹1200.00</strong>
+        </div>
+
+        <!-- Animated QR Scanner Frame -->
+        <div class="qr-code-wrapper">
+          <div class="qr-scan-line"></div>
+          <img id="qrCodeImage" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=upi://pay?pa=cinemax@upi&pn=CineMax%20Cinemas&am=1200&cu=INR" alt="UPI QR Code" class="qr-image">
+        </div>
+
+        <div class="upi-apps-row">
+          <span class="upi-chip"><i class="fa-solid fa-mobile-screen-button"></i> Google Pay</span>
+          <span class="upi-chip"><i class="fa-solid fa-wallet"></i> PhonePe</span>
+          <span class="upi-chip"><i class="fa-solid fa-bolt"></i> Paytm</span>
+          <span class="upi-chip"><i class="fa-solid fa-building-columns"></i> BHIM UPI</span>
+        </div>
+
+        <div class="qr-status-indicator">
+          <i class="fa-solid fa-spinner fa-spin"></i> Waiting for QR scan payment...
+        </div>
+
+        <!-- Simulation Action -->
+        <div class="qr-actions">
+          <button class="btn btn-success btn-block btn-lg" onclick="processOnlineQrPayment()">
+            <i class="fa-solid fa-circle-check"></i> Simulate Successful QR Payment
+          </button>
+          <button class="btn btn-ghost btn-block" onclick="closeQrModal()">
+            <i class="fa-solid fa-arrow-left"></i> Back to Transaction Options
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: ACT 1 & ACT 2 CONFIRMATION MODAL -->
+  <!-- ========================================================= -->
+  <div id="confirmationModal" class="modal-backdrop hidden">
+    <div class="modal-card success-card">
+      <div class="success-icon-wrap">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+
+      <h2 class="success-title">Transaction Complete!</h2>
+      <p id="act1MessageText" class="act1-message">
+        The seat is booked you can show/provide the below code at the counter to pay and get ticket.
+      </p>
+
+      <!-- Random Code Display Badge -->
+      <div class="random-code-box">
+        <span class="code-label">BOOKING REFERENCE CODE</span>
+        <div id="generatedBookingCode" class="code-number">BK-948201</div>
+        <span class="code-sub"><i class="fa-solid fa-snowflake"></i> Seat Permanently Frozen & Reserved</span>
+      </div>
+
+      <!-- Booking Details Card -->
+      <div class="receipt-preview-box">
+        <div class="box-row"><span>Movie:</span> <strong id="confirmedMovieTitle">PUSHPA 2: THE RULE</strong></div>
+        <div class="box-row"><span>Auditorium:</span> <strong id="confirmedScreenName">Screen 1 - IMAX 3D</strong></div>
+        <div class="box-row"><span>Show Date:</span> <strong id="confirmedShowDateText">Today, 17 Aug</strong></div>
+        <div class="box-row"><span>Showtiming:</span> <strong id="confirmedShowtimeText">05:00 PM – 08:05 PM</strong></div>
+        <div class="box-row"><span>Seats:</span> <strong id="confirmedSeatsText">E5</strong></div>
+        <div class="box-row"><span>Booking Time:</span> <strong id="confirmedTimeText">14:50:12</strong></div>
+        <div class="box-row"><span>Payment Status:</span> <span id="confirmedPaymentStatus" class="badge pending-pay">Pay at Counter</span></div>
+      </div>
+
+      <!-- Download PDF Receipt Action (Act 2) -->
+      <div id="act2Container" class="act2-actions">
+        <button id="downloadPdfBtn" class="btn btn-primary btn-block" onclick="generateAndDownloadPDF()">
+          <i class="fa-solid fa-file-pdf"></i> Download PDF Receipt (Act 2)
+        </button>
+      </div>
+
+      <button class="btn btn-ghost btn-block" onclick="closeConfirmationModal()">
+        <i class="fa-solid fa-house"></i> Back to Seat Selection
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="app.js"></script>
+</body>
+</html>
